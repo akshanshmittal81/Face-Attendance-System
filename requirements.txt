@@ -1,0 +1,7 @@
+# Face Attendance System – Pro Edition (MediaPipe-only, no dlib)
+opencv-python>=4.8.0
+mediapipe>=0.10.0
+Pillow>=10.0.0
+tqdm>=4.66.0
+firebase-admin>=6.3.0
+numpy>=1.24.0

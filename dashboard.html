@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Face Attendance — Pro Dashboard</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#f5f4f1;--surface:#ffffff;--surface2:#f1efe8;
+    --text:#2c2c2a;--text2:#5f5e5a;--text3:#888780;
+    --border:rgba(0,0,0,0.1);--blue:#185FA5;--green:#0F6E56;
+    --amber:#854F0B;--red:#993C1D;--radius:10px;
+  }
+  @media(prefers-color-scheme:dark){
+    :root{--bg:#1a1a18;--surface:#242422;--surface2:#2c2c2a;
+    --text:#f1efe8;--text2:#b4b2a9;--text3:#888780;--border:rgba(255,255,255,0.1)}
+  }
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+  header{background:var(--surface);border-bottom:0.5px solid var(--border);padding:14px 28px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10}
+  .logo{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:600}
+  .logo-dot{width:32px;height:32px;border-radius:8px;background:var(--blue);display:flex;align-items:center;justify-content:center}
+  .logo-dot svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round}
+  #clock{font-size:12px;color:var(--text3)}
+  main{max-width:1120px;margin:0 auto;padding:24px 28px}
+  .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:20px}
+  .metric{background:var(--surface2);border-radius:var(--radius);padding:14px 16px}
+  .m-label{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px}
+  .m-val{font-size:28px;font-weight:600}
+  .m-sub{font-size:11px;color:var(--text3);margin-top:3px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+  @media(max-width:680px){.grid2{grid-template-columns:1fr}}
+  .card{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--radius);padding:18px 20px}
+  .card-title{font-size:12px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.05em;margin-bottom:14px}
+  .controls{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+  .controls input,.controls select{padding:7px 12px;border:0.5px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font-size:13px;outline:none}
+  .controls input{flex:1;min-width:160px}
+  .controls input:focus,.controls select:focus{border-color:var(--blue)}
+  .btn{padding:7px 14px;border:0.5px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font-size:13px;cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap}
+  .btn:hover{background:var(--surface2)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;text-align:left;padding:8px 12px;border-bottom:0.5px solid var(--border)}
+  td{padding:10px 12px;border-bottom:0.5px solid var(--border)}
+  tr:last-child td{border-bottom:none}
+  tbody tr:hover{background:var(--surface2)}
+  .badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600}
+  .badge-present{background:#E1F5EE;color:#085041}
+  .badge-late   {background:#FAEEDA;color:#412402}
+  .badge-absent {background:#FAECE7;color:#4A1B0C}
+  .bar-row{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:13px}
+  .bar-label{width:90px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bar-track{flex:1;height:7px;background:var(--surface2);border-radius:4px;overflow:hidden}
+  .bar-fill{height:100%;border-radius:4px}
+  .bar-num{min-width:28px;text-align:right;color:var(--text3);font-size:12px}
+  .chart-wrap{position:relative;width:100%;height:190px}
+  .hm-grid{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;margin-top:10px}
+  .hm-cell{height:32px;border-radius:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:9px;color:var(--text3);cursor:default}
+  .hm-cell span{font-size:11px;font-weight:500;color:var(--text2)}
+  .empty{text-align:center;padding:40px;color:var(--text3);font-size:13px}
+  .file-drop{border:1.5px dashed var(--border);border-radius:var(--radius);padding:30px;text-align:center;color:var(--text3);font-size:13px;cursor:pointer;transition:border-color .2s}
+  .file-drop:hover{border-color:var(--blue)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-dot">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3"/><path d="M3 20c0-5 4-8 9-8s9 3 9 8"/><path d="M7 4a5 5 0 0 1 10 0"/></svg>
+    </div>
+    Face Attendance &mdash; Pro
+  </div>
+  <div id="clock"></div>
+</header>
+
+<main>
+  <!-- File loader -->
+  <div class="card" style="margin-bottom:16px" id="loader-card">
+    <div class="card-title">Load attendance CSV</div>
+    <div class="file-drop" id="drop-zone" onclick="document.getElementById('csv-file').click()">
+      <div style="font-size:28px;margin-bottom:8px">📂</div>
+      <div>Click to open <strong>attendance.csv</strong> — or drag &amp; drop here</div>
+      <div style="margin-top:6px;font-size:12px">Format: student_id, date, time, method, confidence</div>
+      <input type="file" id="csv-file" accept=".csv" style="display:none">
+    </div>
+    <div style="margin-top:12px;text-align:center">
+      <button class="btn" onclick="loadDemo()" style="margin:0 auto">Load demo data</button>
+    </div>
+  </div>
+
+  <div id="dashboard" style="display:none">
+    <!-- Metrics -->
+    <div class="metrics">
+      <div class="metric"><div class="m-label">Total students</div><div class="m-val" id="m-total">—</div><div class="m-sub">in CSV</div></div>
+      <div class="metric"><div class="m-label">Present today</div><div class="m-val" id="m-present" style="color:var(--green)">—</div><div class="m-sub" id="m-pct">—</div></div>
+      <div class="metric"><div class="m-label">Absent today</div><div class="m-val" id="m-absent" style="color:var(--red)">—</div><div class="m-sub">not recorded</div></div>
+      <div class="metric"><div class="m-label">Avg confidence</div><div class="m-val" id="m-conf">—</div><div class="m-sub">face match %</div></div>
+    </div>
+
+    <div class="grid2">
+      <!-- Bar chart -->
+      <div class="card">
+        <div class="card-title">Daily attendance trend</div>
+        <div class="chart-wrap"><canvas id="trendChart" role="img" aria-label="Daily attendance trend chart">Daily attendance data</canvas></div>
+      </div>
+      <!-- Arrival heatmap -->
+      <div class="card">
+        <div class="card-title">Arrival time distribution (today)</div>
+        <div id="hm-bars"></div>
+        <div class="hm-grid" id="hm-grid"></div>
+      </div>
+    </div>
+
+    <!-- Top students -->
+    <div class="grid2" style="margin-bottom:16px">
+      <div class="card">
+        <div class="card-title">Most frequent attendees</div>
+        <div id="top-bars"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Daily summary donut</div>
+        <div style="position:relative;width:100%;height:160px"><canvas id="donutChart" role="img" aria-label="Present vs Absent donut chart">Attendance donut</canvas></div>
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="card">
+      <div class="card-title">Full attendance log</div>
+      <div class="controls">
+        <input type="text" id="search" placeholder="Search student ID…">
+        <select id="filter-date"><option value="">All dates</option></select>
+        <select id="filter-status"><option value="">All</option><option>Present</option><option>Late</option><option>Absent</option></select>
+        <button class="btn" onclick="exportFiltered()">⬇ Export filtered CSV</button>
+      </div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>#</th><th>Student ID</th><th>Date</th><th>Time</th><th>Confidence</th><th>Method</th><th>Status</th></tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+      <div id="table-empty" class="empty" style="display:none">No records match your filters.</div>
+    </div>
+  </div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+let allRows = [];
+let trendChartInst = null;
+let donutInst = null;
+
+/* ── Demo data ── */
+function loadDemo(){
+  const today = new Date().toISOString().slice(0,10);
+  const raw = [
+    ["student_id","date","time","method","confidence"],
+    ["2021CS001",today,"08:45:12","webcam","96%"],
+    ["2021CS002",today,"08:47:03","webcam","92%"],
+    ["2021CS003",today,"09:12:44","webcam","89%"],
+    ["2021CS004",today,"08:51:30","webcam","94%"],
+    ["2021CS005",today,"08:55:08","webcam","91%"],
+    ["2021CS006",today,"09:28:21","webcam","87%"],
+    ["2021CS007",today,"08:43:55","webcam","95%"],
+    ["2021CS008",today,"08:49:17","webcam","90%"],
+    ["2021CS010",today,"08:58:40","webcam","93%"],
+    ["2021CS011","2024-08-31","08:52:00","webcam","88%"],
+    ["2021CS002","2024-08-31","09:05:11","webcam","90%"],
+    ["2021CS003","2024-08-31","08:48:22","webcam","91%"],
+    ["2021CS004","2024-08-31","08:39:05","webcam","95%"],
+  ];
+  parseRows(raw.slice(1).map(r=>({student_id:r[0],date:r[1],time:r[2],method:r[3],confidence:r[4]})));
+}
+
+/* ── CSV file input ── */
+document.getElementById('csv-file').addEventListener('change',e=>{
+  const file=e.target.files[0]; if(!file)return;
+  const reader=new FileReader();
+  reader.onload=ev=>parseCSVText(ev.target.result);
+  reader.readAsText(file);
+});
+
+const dz=document.getElementById('drop-zone');
+dz.addEventListener('dragover',e=>{e.preventDefault();dz.style.borderColor='var(--blue)'});
+dz.addEventListener('dragleave',()=>dz.style.borderColor='');
+dz.addEventListener('drop',e=>{
+  e.preventDefault();dz.style.borderColor='';
+  const file=e.dataTransfer.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=ev=>parseCSVText(ev.target.result);
+  reader.readAsText(file);
+});
+
+function parseCSVText(text){
+  const lines=text.trim().split('\n');
+  const header=lines[0].split(',').map(h=>h.trim().replace(/^"|"$/g,''));
+  const rows=lines.slice(1).map(line=>{
+    const cols=line.split(',').map(c=>c.trim().replace(/^"|"$/g,''));
+    const obj={};header.forEach((h,i)=>obj[h]=cols[i]||'');
+    return obj;
+  });
+  parseRows(rows);
+}
+
+/* ── Core render ── */
+function parseRows(rows){
+  allRows=rows;
+  document.getElementById('loader-card').style.display='none';
+  document.getElementById('dashboard').style.display='block';
+  renderAll(rows);
+}
+
+function getStatus(time){
+  if(!time||time==='–')return 'Absent';
+  const [h]=time.split(':').map(Number);
+  return h>=9?'Late':'Present';
+}
+
+function getConf(c){const n=parseInt(c);return isNaN(n)?null:n;}
+
+function renderAll(rows){
+  const today=new Date().toISOString().slice(0,10);
+  const todayRows=rows.filter(r=>r.date===today);
+  const allIds=new Set(rows.map(r=>r.student_id));
+  const presentToday=new Set(todayRows.map(r=>r.student_id));
+  const absent=allIds.size-presentToday.size;
+  const confs=rows.map(r=>getConf(r.confidence)).filter(Boolean);
+  const avgConf=confs.length?Math.round(confs.reduce((a,b)=>a+b,0)/confs.length):0;
+
+  document.getElementById('m-total').textContent=allIds.size;
+  document.getElementById('m-present').textContent=presentToday.size;
+  document.getElementById('m-pct').textContent=allIds.size?Math.round(presentToday.size/allIds.size*100)+'% rate':'';
+  document.getElementById('m-absent').textContent=Math.max(0,absent);
+  document.getElementById('m-conf').textContent=avgConf?avgConf+'%':'—';
+
+  renderTrend(rows);
+  renderHeatmap(todayRows);
+  renderTopStudents(rows);
+  renderDonut(presentToday.size, Math.max(0,absent));
+  renderTable(rows);
+  populateDateFilter(rows);
+}
+
+/* ── Trend chart ── */
+function renderTrend(rows){
+  const byDate={};
+  rows.forEach(r=>{byDate[r.date]=(byDate[r.date]||new Set()).add(r.student_id)});
+  const dates=Object.keys(byDate).sort();
+  const counts=dates.map(d=>byDate[d].size);
+
+  if(trendChartInst){trendChartInst.destroy();}
+  trendChartInst=new Chart(document.getElementById('trendChart'),{
+    type:'bar',
+    data:{
+      labels:dates.map(d=>d.slice(5)),
+      datasets:[{label:'Present',data:counts,backgroundColor:'#185FA5',borderRadius:4,borderSkipped:false}]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{y:{beginAtZero:true,ticks:{font:{size:10}}},x:{ticks:{font:{size:10}},grid:{display:false}}}
+    }
+  });
+}
+
+/* ── Arrival heatmap ── */
+function renderHeatmap(todayRows){
+  const buckets=Array(12).fill(0);
+  todayRows.forEach(r=>{
+    if(!r.time||r.time==='–')return;
+    const h=parseInt(r.time.split(':')[0]);
+    const idx=Math.max(0,Math.min(11,h-7));
+    buckets[idx]++;
+  });
+  const max=Math.max(...buckets,1);
+
+  const barsDiv=document.getElementById('hm-bars');
+  const statuses=[['On time (before 9)','#1D9E75'],['9–10 AM','#EF9F27'],['After 10 AM','#E24B4A']];
+  const counts=[buckets.slice(0,2).reduce((a,b)=>a+b,0),buckets[2],buckets.slice(3).reduce((a,b)=>a+b,0)];
+  const total=counts.reduce((a,b)=>a+b,0)||1;
+  barsDiv.innerHTML=statuses.map(([label,color],i)=>`
+    <div class="bar-row">
+      <div class="bar-label">${label}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.round(counts[i]/total*100)}%;background:${color}"></div></div>
+      <div class="bar-num">${counts[i]}</div>
+    </div>`).join('');
+
+  const hmGrid=document.getElementById('hm-grid');
+  const hours=['7a','8a','9a','10a','11a','12p','1p','2p','3p','4p','5p','6p'];
+  const colors=['rgba(24,95,165,','rgba(24,95,165,','rgba(239,159,39,','rgba(226,75,74,','rgba(128,128,128,'];
+  hmGrid.innerHTML=hours.map((h,i)=>{
+    const ratio=buckets[i]/max;
+    const ci=i<2?0:i===2?1:i===3?2:4;
+    const alpha=buckets[i]>0?0.15+ratio*0.7:0.05;
+    return `<div class="hm-cell" style="background:${colors[ci]}${alpha.toFixed(2)})"><span>${h}</span>${buckets[i]>0?`<small>${buckets[i]}</small>`:''}</div>`;
+  }).join('');
+}
+
+/* ── Top students ── */
+function renderTopStudents(rows){
+  const freq={};
+  rows.forEach(r=>freq[r.student_id]=(freq[r.student_id]||0)+1);
+  const sorted=Object.entries(freq).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  const max=sorted[0]?sorted[0][1]:1;
+  document.getElementById('top-bars').innerHTML=sorted.map(([id,cnt])=>`
+    <div class="bar-row">
+      <div class="bar-label">${id}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.round(cnt/max*100)}%;background:#185FA5"></div></div>
+      <div class="bar-num">${cnt}d</div>
+    </div>`).join('');
+}
+
+/* ── Donut ── */
+function renderDonut(present,absent){
+  if(donutInst){donutInst.destroy();}
+  donutInst=new Chart(document.getElementById('donutChart'),{
+    type:'doughnut',
+    data:{
+      labels:['Present','Absent'],
+      datasets:[{data:[present,absent],backgroundColor:['#1D9E75','#E24B4A'],borderWidth:0,hoverOffset:4}]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,cutout:'68%',
+      plugins:{legend:{position:'bottom',labels:{font:{size:11},boxWidth:10,padding:12}}}
+    }
+  });
+}
+
+/* ── Table ── */
+function renderTable(rows){
+  const q=document.getElementById('search').value.toLowerCase();
+  const fd=document.getElementById('filter-date').value;
+  const fs=document.getElementById('filter-status').value;
+  const filtered=rows.filter(r=>{
+    const s=getStatus(r.time);
+    return r.student_id.toLowerCase().includes(q)
+      &&(!fd||r.date===fd)
+      &&(!fs||s===fs);
+  });
+  const tbody=document.getElementById('tbody');
+  document.getElementById('table-empty').style.display=filtered.length?'none':'block';
+  tbody.innerHTML=filtered.map((r,i)=>{
+    const s=getStatus(r.time);
+    return `<tr>
+      <td style="color:var(--text3)">${i+1}</td>
+      <td style="font-weight:500">${r.student_id||'—'}</td>
+      <td>${r.date||'—'}</td>
+      <td>${r.time||'—'}</td>
+      <td>${r.confidence||'—'}</td>
+      <td>${r.method||'—'}</td>
+      <td><span class="badge badge-${s.toLowerCase()}">${s}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+function populateDateFilter(rows){
+  const dates=[...new Set(rows.map(r=>r.date))].sort().reverse();
+  const sel=document.getElementById('filter-date');
+  const existing=[...sel.options].map(o=>o.value);
+  dates.forEach(d=>{if(!existing.includes(d)){const o=document.createElement('option');o.value=d;o.textContent=d;sel.appendChild(o);}});
+}
+
+['search','filter-date','filter-status'].forEach(id=>
+  document.getElementById(id).addEventListener('input',()=>renderTable(allRows))
+);
+
+function exportFiltered(){
+  const q=document.getElementById('search').value.toLowerCase();
+  const fd=document.getElementById('filter-date').value;
+  const fs=document.getElementById('filter-status').value;
+  const filtered=allRows.filter(r=>{
+    const s=getStatus(r.time);
+    return r.student_id.toLowerCase().includes(q)&&(!fd||r.date===fd)&&(!fs||s===fs);
+  });
+  const lines=[['student_id','date','time','method','confidence','status'].join(','),
+    ...filtered.map(r=>[r.student_id,r.date,r.time,r.method||'webcam',r.confidence,getStatus(r.time)].join(','))];
+  const blob=new Blob([lines.join('\n')],{type:'text/csv'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='attendance_export.csv';a.click();
+}
+
+/* ── Clock ── */
+function tick(){
+  const n=new Date();
+  document.getElementById('clock').textContent=
+    n.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',year:'numeric'})+
+    ' · '+n.toLocaleTimeString('en-IN');
+}
+tick();setInterval(tick,1000);
+</script>
+</body>
+</html>

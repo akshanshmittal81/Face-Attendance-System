@@ -1,0 +1,29 @@
+# Private & sensitive
+serviceAccountKey.json
+
+# Encoded face data
+encodeFile.p
+encode_report.json
+
+# Attendance data
+attendance.csv
+
+# ML Models (large files)
+models/
+
+# Python
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.env
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.iml
